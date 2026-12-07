@@ -75,8 +75,10 @@ def restore_previous(destination: Path) -> bool:
     return True
 
 
-def render_service(address: str, port: int, allowed_host: str = "") -> str:
-    """Render a read-only MCP service with exact local and optional public Host values."""
+def render_service(
+    address: str, port: int, allowed_host: str = "", enable_sql_queries: bool = False
+) -> str:
+    """Render MCP with an explicit opt-in for raw SQL queries."""
     parsed = ipaddress.ip_address(address)
     if not (parsed.is_loopback or parsed in ipaddress.ip_network("100.64.0.0/10")):
         raise ValueError("listen address must be loopback or Tailscale IPv4")
@@ -99,7 +101,8 @@ def render_service(address: str, port: int, allowed_host: str = "") -> str:
             f"-address {address}:{port}",
             f"--allowed-hosts={','.join(hosts)}",
             "--disable-write",
-            f"--enabled-tools={READ_TOOLS}",
+            f"--enabled-tools={READ_TOOLS}{',sql' if enable_sql_queries else ''}",
+            *(("--enable-write-tools=query_sql",) if enable_sql_queries else ()),
             "--usage-stats=disabled",
             "--loki-guardrail-mode=enforce",
             "--prometheus-guardrail-mode=enforce",

@@ -44,3 +44,7 @@ config:
       type: string
       default: ""
       description: Optional exact public DNS hostname accepted in the MCP Host header.
+    enable-sql-queries:
+      type: boolean
+      default: false
+      description: Expose query_sql despite disable-write. Requires read-only SQL datasource credentials.

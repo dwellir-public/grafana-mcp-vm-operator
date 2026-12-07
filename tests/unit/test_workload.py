@@ -45,6 +45,16 @@ def test_service_is_read_only_and_keeps_tokens_out_of_argv() -> None:
     assert f"--enabled-tools={READ_TOOLS}" in unit
     assert "EnvironmentFile=/etc/grafana-mcp-vm/environment" in unit
     assert "--server-auth-token" not in unit
+    assert "--enable-write-tools=query_sql" not in unit
+
+
+def test_sql_query_opt_in_preserves_other_write_gates() -> None:
+    """Only raw SQL is opted back in for a reviewed datasource credential."""
+    unit = render_service("127.0.0.1", 8000, enable_sql_queries=True)
+    assert "--disable-write" in unit
+    assert f"--enabled-tools={READ_TOOLS},sql" in unit
+    assert "--enable-write-tools=query_sql" in unit
+    assert "--enable-query" not in unit
 
 
 def test_service_allows_funnel_host_and_retains_loopback_hosts() -> None:

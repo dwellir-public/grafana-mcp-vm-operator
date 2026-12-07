@@ -1,7 +1,7 @@
 # grafana-mcp-vm
 
 Ubuntu machine charm for the official [Grafana MCP server](https://github.com/grafana/mcp-grafana).
-The charm runs one read-only server. It binds to `127.0.0.1:8000` by default;
+The charm runs one server with write tools disabled by default. It binds to `127.0.0.1:8000` by default;
 the only other accepted listener is a Tailscale IPv4 address.
 
 The charm pins Grafana MCP v2.2.0 and verifies the upstream archive's SHA-256 before installing
@@ -27,6 +27,13 @@ for a local-only deployment. The public `/healthz` endpoint is unauthenticated; 
 use it to infer MCP access.
 
 For a local-only deployment, leave `allowed-host` empty and keep the listener on loopback.
+
+`enable-sql-queries=true` adds the SQL tool category and permits only `query_sql`
+through the otherwise active `--disable-write` gate. This exposes arbitrary SQL
+to any authenticated MCP caller. Prefer a Grafana service account that can
+query only SQL datasources backed by read-only database credentials. If one is
+writable, `query_sql` can mutate it despite `--disable-write`; the charm cannot
+enforce database permissions. Leave the option false by default.
 
 ## Build and release
 
