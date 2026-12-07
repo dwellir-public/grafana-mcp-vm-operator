@@ -46,7 +46,8 @@ class GrafanaMcpVmCharm(CharmBase):
             address = str(self.config["listen-address"])
             port = int(self.config["listen-port"])
             allowed_host = str(self.config["allowed-host"])
-            service = workload.render_service(address, port, allowed_host)
+            enable_sql_queries = bool(self.config["enable-sql-queries"])
+            service = workload.render_service(address, port, allowed_host, enable_sql_queries)
             self.unit.status = MaintenanceStatus("Configuring Grafana MCP")
             installed_version = (
                 workload.VERSION_FILE.read_text().strip() if workload.VERSION_FILE.exists() else ""

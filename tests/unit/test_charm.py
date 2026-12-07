@@ -84,6 +84,17 @@ def test_allowed_host_config_restarts_with_public_host(monkeypatch, tmp_path: Pa
     assert "mcp.example.com" in workload.UNIT.read_text()
 
 
+def test_sql_query_opt_in_updates_service(monkeypatch, tmp_path: Path) -> None:
+    """Explicit config enables only the SQL query exception."""
+    _host(monkeypatch, tmp_path)
+    ctx = Context(GrafanaMcpVmCharm)
+    state = _configured()
+    configured = replace(state, config={**state.config, "enable-sql-queries": True})
+    result = ctx.run(ctx.on.config_changed(), configured)
+    assert isinstance(result.unit_status, ops.ActiveStatus)
+    assert "--enable-write-tools=query_sql" in workload.UNIT.read_text()
+
+
 def test_secret_change_rewrites_environment_and_restarts(monkeypatch, tmp_path: Path) -> None:
     """Rotating the Grafana token causes the running service to reload it."""
     run = _host(monkeypatch, tmp_path)
