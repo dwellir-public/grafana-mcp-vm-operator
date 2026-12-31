@@ -38,8 +38,8 @@ enforce database permissions. Leave the option false by default.
 ## Build and release
 
 Pull requests and pushes to `main` run the locked lint and unit checks. The manual
-`Release charm to Charmhub and GitHub` workflow builds the Ubuntu 24.04 amd64
-artifact, uploads it to Charmhub `latest/edge`, and attaches the same artifact
-to a GitHub prerelease. It requires a repository secret named `CHARMHUB_TOKEN`
+`Release charm to Charmhub and GitHub` workflow builds the Ubuntu 24.04 and 26.04
+amd64 artifacts, uploads them to Charmhub `latest/edge`, and attaches the same
+artifacts to a GitHub prerelease. It requires a repository secret named `CHARMHUB_TOKEN`
 containing a Charmcraft exported login scoped to this charm and the edge channel.
 See [DEVELOPING.md](DEVELOPING.md) for local checks.

@@ -1,6 +1,6 @@
 # Developing
 
-This charm targets Ubuntu 24.04 on amd64. Install `uv`, `tox`, `charmcraft`, and a Juju 3.x client.
+This charm targets Ubuntu 24.04 and 26.04 on amd64. Install `uv`, `tox`, `charmcraft`, and a Juju 3.x client.
 
 ```bash
 uv sync --group dev

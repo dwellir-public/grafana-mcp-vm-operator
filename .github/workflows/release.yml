@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-ubuntu-24:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
@@ -24,14 +24,14 @@ jobs:
         run: sudo snap install charmcraft --classic --channel latest/stable
 
       - name: Build ubuntu@24.04:amd64 charm
-        run: sudo charmcraft pack --destructive-mode --platform amd64 --quiet
+        run: sudo charmcraft pack --destructive-mode --platform ubuntu@24.04:amd64 --quiet
 
       - name: Check packaged source
         run: |
           python3 - <<'PY'
           from zipfile import ZipFile
 
-          with ZipFile('grafana-mcp-vm_amd64.charm') as charm:
+          with ZipFile('grafana-mcp-vm_ubuntu@24.04-amd64.charm') as charm:
               packaged = charm.namelist()
           assert 'src/charm.py' in packaged
           assert 'src/workload.py' in packaged
@@ -42,34 +42,77 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: charm-ubuntu-24-amd64
-          path: ./grafana-mcp-vm_amd64.charm
+          path: ./grafana-mcp-vm_ubuntu@24.04-amd64.charm
           if-no-files-found: error
 
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-    outputs:
-      revision: ${{ steps.upload.outputs.revision }}
+  build-ubuntu-26:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
-      - name: Download charm artifact
+      - name: Install Charmcraft
+        run: sudo snap install charmcraft --classic --channel latest/stable
+
+      - name: Build ubuntu@26.04:amd64 charm
+        run: sudo charmcraft pack --destructive-mode --platform ubuntu@26.04:amd64 --quiet
+
+      - name: Check packaged source
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+
+          with ZipFile('grafana-mcp-vm_ubuntu@26.04-amd64.charm') as charm:
+              packaged = charm.namelist()
+          assert 'src/charm.py' in packaged
+          assert 'src/workload.py' in packaged
+          assert not any(name.startswith('src/__pycache__/') for name in packaged)
+          PY
+
+      - name: Upload charm artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: charm-ubuntu-26-amd64
+          path: ./grafana-mcp-vm_ubuntu@26.04-amd64.charm
+          if-no-files-found: error
+
+  release:
+    needs:
+      - build-ubuntu-24
+      - build-ubuntu-26
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      rev_ubuntu_24: ${{ steps.upload_ubuntu_24.outputs.revision }}
+      rev_ubuntu_26: ${{ steps.upload_ubuntu_26.outputs.revision }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Download ubuntu@24.04 charm artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           name: charm-ubuntu-24-amd64
           path: .
 
+      - name: Download ubuntu@26.04 charm artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: charm-ubuntu-26-amd64
+          path: .
+
       - name: Install Charmcraft
         run: sudo snap install charmcraft --classic --channel latest/stable
 
-      - name: Upload to latest/edge
-        id: upload
+      - name: Upload ubuntu@24.04 charm to latest/edge
+        id: upload_ubuntu_24
         env:
           CHARMCRAFT_AUTH: ${{ secrets.CHARMHUB_TOKEN }}
         run: |
@@ -78,7 +121,25 @@ jobs:
             echo 'CHARMHUB_TOKEN is not configured' >&2
             exit 1
           fi
-          output="$(charmcraft upload --format json --release latest/edge ./grafana-mcp-vm_amd64.charm)"
+          output="$(charmcraft upload --format json --release latest/edge ./grafana-mcp-vm_ubuntu@24.04-amd64.charm)"
+          revision="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["revision"])' <<< "$output")"
+          if [[ ! "$revision" =~ ^[1-9][0-9]*$ ]]; then
+            echo 'Charmcraft did not return a valid revision' >&2
+            exit 1
+          fi
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+      - name: Upload ubuntu@26.04 charm to latest/edge
+        id: upload_ubuntu_26
+        env:
+          CHARMCRAFT_AUTH: ${{ secrets.CHARMHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CHARMCRAFT_AUTH" ]]; then
+            echo 'CHARMHUB_TOKEN is not configured' >&2
+            exit 1
+          fi
+          output="$(charmcraft upload --format json --release latest/edge ./grafana-mcp-vm_ubuntu@26.04-amd64.charm)"
           revision="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["revision"])' <<< "$output")"
           if [[ ! "$revision" =~ ^[1-9][0-9]*$ ]]; then
             echo 'Charmcraft did not return a valid revision' >&2
@@ -93,22 +154,34 @@ jobs:
       actions: read
       contents: write
     steps:
-      - name: Download charm artifact
+      - name: Download ubuntu@24.04 charm artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           name: charm-ubuntu-24-amd64
           path: .
 
+      - name: Download ubuntu@26.04 charm artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: charm-ubuntu-26-amd64
+          path: .
+
       - name: Create GitHub release
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3
         with:
-          tag_name: latest-edge-r${{ needs.release.outputs.revision }}
-          name: Charmhub latest/edge revision ${{ needs.release.outputs.revision }}
+          tag_name: latest-edge-r${{ needs.release.outputs.rev_ubuntu_24 }}-r${{ needs.release.outputs.rev_ubuntu_26 }}
+          name: Charmhub latest/edge revisions ${{ needs.release.outputs.rev_ubuntu_24 }} and ${{ needs.release.outputs.rev_ubuntu_26 }}
           target_commitish: ${{ github.sha }}
           body: |
-            Published to Charmhub latest/edge as revision ${{ needs.release.outputs.revision }}.
+            Published to Charmhub latest/edge:
+
+            - ubuntu@24.04:amd64 revision ${{ needs.release.outputs.rev_ubuntu_24 }}
+            - ubuntu@26.04:amd64 revision ${{ needs.release.outputs.rev_ubuntu_26 }}
+
             Source commit: ${{ github.sha }}.
           prerelease: true
           make_latest: false
           fail_on_unmatched_files: true
-          files: ./grafana-mcp-vm_amd64.charm
+          files: |
+            ./grafana-mcp-vm_ubuntu@24.04-amd64.charm
+            ./grafana-mcp-vm_ubuntu@26.04-amd64.charm
