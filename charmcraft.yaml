@@ -5,9 +5,9 @@ summary: Read-only Grafana MCP server on Ubuntu machines.
 description: |
   Runs a pinned Grafana MCP server with Grafana and caller credentials supplied
   through Juju secrets. The prototype binds to loopback by default.
-base: ubuntu@24.04
 platforms:
-  amd64:
+  ubuntu@24.04:amd64:
+  ubuntu@26.04:amd64:
 parts:
   charm:
     plugin: uv
